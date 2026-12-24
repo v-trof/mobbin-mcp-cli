@@ -16,11 +16,32 @@ Use Mobbin as evidence before substantial design work. Search the relevant refer
 ## Workflow
 
 1. Write a short brief: audience, user goal, platform, desired tone, constraints, and the decision to make.
-2. Search the most relevant layer with a specific natural-language query. For screens and flows, pass the required `--platform ios` or `--platform web`; do not pass platform as prose. Include product category or state in the query when useful, and name a specific app in the query when filtering to that app. See [Queries](#queries).
-3. Open the images of multiple strong results; don't judge visual quality from titles or descriptions. Identify shared patterns plus one distinctive direction. See [Inspecting results](#inspecting-results).
+2. Search in two ways, always both, and never mix them in one query: by [UX pattern](#two-ways-to-search) and by [apps that must have solved the same problem](#two-ways-to-search). Search the most relevant layer with a specific natural-language query. For screens and flows, pass the required `--platform ios` or `--platform web`; do not pass platform as prose. Include product category or state in the query when useful, and name a specific app in the query when filtering to that app. See [Queries](#queries).
+3. Open the images of many results yourself, at readable size; don't judge visual quality from titles or descriptions. Identify shared patterns plus one distinctive direction. See [Inspecting results](#inspecting-results).
 4. Lock a direction before implementation: preserve the chosen traits, define what is borrowed, and record why each major decision fits the brief. Research-only requests stop here, at the evidence.
 5. Build the design without cloning a single source.
 6. Compare the result against the locked direction and correct visible or interaction drift.
+
+## Two ways to search
+
+One finds what people call the thing, the other finds what they did when they had the problem. Each misses what the other finds.
+
+**By UX pattern.** Describe the screen by what is on it and what it is for: `event timeline with swimlanes and duration bars`, `dense sortable table with inline bars`, `threaded comments anchored to a passage`, `empty state with one primary action`. Run 3 to 6 wordings; the same pattern has several names.
+
+**By app.** Before you search, write down which kinds of product live or die by this problem, also far from yours, and name 4 to 8 apps of each kind. Then search app by app: `Datadog trace waterfall`, `Sentry issue activity`. Ask "who has the most of it?", not "who looks like us?".
+
+| The problem | Who has solved it |
+|---|---|
+| What happened over time, in parallel, with gaps | observability and monitoring (Datadog, Sentry, Grafana, Honeycomb, Vercel), incident tools (PagerDuty, incident.io), CI, video and audio editors, project timelines (Linear, Notion) |
+| Many rows and numbers, find the odd one | stocks and crypto (Robinhood, TradingView, Coinbase), analytics (Amplitude, Mixpanel, PostHog), data tools (Hex, Airtable, Retool), ads and sales reports |
+| Pick one of a few and commit | jobs and freelance (Upwork, LinkedIn), travel, delivery and driver apps, dating |
+| Nothing to do now, one obvious next step | learning (Duolingo), meditation, fitness, inbox zero (Superhuman, Linear) |
+| Comments tied to a place, over several rounds | documents (Google Docs, Notion), design (Figma), code review (GitHub, Graphite), video review (Frame.io) |
+| One person judges the work of another | code review, grading, moderation, support QA |
+
+The table is a start. Add the kinds your problem has. If an app is missing in Mobbin, take the next one of its kind and note the gap.
+
+Compare the two result sets: a pattern that the specialist apps share is strong evidence; a pattern that only the pattern search shows may be decoration.
 
 ## Queries
 
@@ -29,13 +50,15 @@ Use Mobbin as evidence before substantial design work. Search the relevant refer
 - For a named product, search its name alone first and check the returned app is the right one. A miss does not prove Mobbin lacks the app.
 - For visual discovery, describe observable qualities, and also run one query for a deliberately different visual approach.
 - For interaction research, describe actions and states.
-- Use `--mode deep` only when the question is ambiguous enough to need it.
+- Without `--mode`, screen search is `deep`: 5 AI credits each, at most 500 a day. Use it for pattern searches. Pass `--mode standard` (free) for searches by app name. Limit: 60 requests a minute.
+- One kind of screen per query, plus the kind of app or the name of one app. Every extra element narrows the results.
 - Stop when the next decision has enough distinct evidence, results start repeating, or access is blocked. An exhaustive survey is a separate scope the user asks for.
 
 ## Inspecting results
 
 - Before extracting from a response, inspect one in full: records may be direct, or nested in MCP text or structured content. Keep only real screen records, deduplicated by ID.
-- Contact sheets are fine for triage. Judge promising details at readable size, from the full-resolution `image_url`.
+- Look at the images yourself. The agent that decides on the design is the one that opens the screens: do not hand the looking to smaller or cheaper models, and do not decide from a summary, a title or a caption. Details that matter (what is aligned with what, what is left out, what is quiet) do not survive a summary.
+- `--save-images DIR` downloads the full-size image of every result and adds it to `DIR/index.jsonl` with its app, query and `mobbin_url`. Make contact sheets of 4 to 9 images for triage, then open the promising ones alone.
 - For color, read one coherent theme across several states: how much area each color covers, what sits next to what, contrast, and imagery. Don't merge a product's alternate themes into one palette.
 - For a component, keep both its crop and the surrounding screen.
 
@@ -55,7 +78,9 @@ curl --fail --location --retry 2 --max-time 60 --output "references/inspiration/
 
 ## Larger surveys
 
-Only when the user asks for a substantial survey: split the images into non-overlapping batches for subagents where available. Give each one the product facts, the open question, local image paths, and source URLs. Ask for a short list of promising details, useful near misses, and actual coverage, with unread images marked unread. A visual source shouldn't be rejected just because its product workflow differs. Open the final shortlist yourself.
+For a substantial survey, give each question its own batch of searches (both ways) and go through all of the images batch by batch. When there are several separate design questions, an equally strong agent may own one question whole: it searches, looks and decides on that question. Splitting only the looking is not a gain.
+
+For each question write: what the specialist apps share, what differs, what to take and where it goes, what not to take, and which images were not opened.
 
 ## CLI command map
 

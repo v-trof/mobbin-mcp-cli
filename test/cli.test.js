@@ -304,3 +304,36 @@ test('validates collection, save, and comment arguments locally', async () => {
   await assert.rejects(run(['save', 'screens', a, '--output-destination', 'code'], io), /not supported for this command/);
   await assert.rejects(run(['comment', 'screens', a], io), /Missing comment text/);
 });
+
+test('--save-images downloads new full-size images, keeps an index and never sends the token to the image host', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mobbin-images-'));
+  const asked = [];
+  const screens = [
+    { id: '1', app_name: 'Datadog', mobbin_url: 'https://mobbin.com/screens/1', image_url: 'https://img.test/1.webp?sig=a' },
+    { id: '2', app_name: 'Sentry', mobbin_url: 'https://mobbin.com/screens/2', image_url: 'https://img.test/login?sig=a' }
+  ];
+  const fetchImpl = async (url, init = {}) => {
+    if (String(url).startsWith('https://img.test/')) {
+      asked.push(String(url));
+      assert.equal(new Headers(init.headers).get('authorization'), null);
+      return new Response('bytes', { headers: { 'content-type': String(url).includes('login') ? 'text/html' : 'image/webp' } });
+    }
+    const { id, method } = JSON.parse(init.body);
+    if (id === undefined) return new Response(null, { status: 202 });
+    return Response.json({ jsonrpc: '2.0', id, result: method === 'initialize' ? {} : { structuredContent: { screens } } });
+  };
+  const search = async () => {
+    const io = { fetchImpl, stdout: offline().stdout, stderr: offline().stdout };
+    await run(['search', 'screens', 'trace', '--platform', 'web', '--token', 't', '--save-images', dir], io);
+    return io;
+  };
+  try {
+    const first = await search();
+    assert.equal(first.stdout.output, '001-datadog.webp  Datadog  https://mobbin.com/screens/1\n');
+    assert.match(first.stderr.output, /Not saved: Sentry .*not an image/);
+    assert.match((await search()).stdout.output, /No new images/);
+    assert.equal(asked.filter((url) => url.includes('1.webp')).length, 1);
+    const index = (await readFile(join(dir, 'index.jsonl'), 'utf8')).trim().split('\n').map((line) => JSON.parse(line));
+    assert.deepEqual(index.map(({ file, app, query }) => [file, app, query]), [['001-datadog.webp', 'Datadog', 'trace']]);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { McpClient, MobbinError, DEFAULT_URL, extractToolPayload } from './mcp-client.js';
 import { authPath, clearAuth, getStoredAuth, getValidAccessToken, login } from './auth.js';
 import { DEFAULT_SKILL, installSkills, listSkills, readSkill } from './skills.js';
+import { saveImages } from './images.js';
 import { drawSeeds, formatSeeds } from './seeds.js';
 
 const HELP = `Mobbin CLI — real-world UI references from your terminal
@@ -26,11 +27,13 @@ Usage:
   mobbin call <tool-name> [--args JSON] [--json]
 
 Search options:
-  --mode deep|standard|fast       Screens only (fast is deprecated)
+  --mode deep|standard            Screens only; deep is the default and uses AI credits, standard is free
   --limit N                       Maximum results (screens/sections: 1-30; flows: 1-10)
   --page N                        Flow/section result page
   --exclude-screen-id UUID        Screens only; repeat up to 100 times
   --image-format webp|jpg         Image format for previews
+  --save-images DIR               Download every full-size image to DIR, with DIR/index.jsonl;
+                                  prints the files, --json still prints the whole response
   --task-intent TEXT              Short English description of the overall task
   --output-destination DEST       code|design_tool|doc|reference_library|chat|other
   --output-tool NAME              Product the results go into next (e.g. Figma)
@@ -185,7 +188,7 @@ function searchArgs(query, kind, options) {
   if (options.app) throw new MobbinError('--app is not supported by the current Mobbin MCP contract; include the app name in the query.');
   if (options.mode !== undefined) {
     if (kind !== 'screens') throw new MobbinError('--mode is only supported for screens.');
-    if (!['deep', 'standard', 'fast'].includes(options.mode.toLowerCase())) throw new MobbinError('--mode must be deep, standard, or fast.');
+    if (!['deep', 'standard'].includes(options.mode.toLowerCase())) throw new MobbinError('--mode must be deep or standard.');
     args.mode = options.mode.toLowerCase();
   }
   if (options['exclude-screen-id'] || options['exclude-screen-ids']) {
@@ -203,6 +206,11 @@ function searchArgs(query, kind, options) {
   const format = imageFormatArg(options);
   if (format) args.image_format = format;
   return { ...args, ...contextArgs(options) };
+}
+
+function showNotice(result, io) {
+  const notice = extractToolPayload(result)?.ai_usage_notice?.text;
+  if (notice) (io.stderr ?? process.stderr).write(`\n${notice}\n`);
 }
 
 async function run(argv, io = {}) {
@@ -257,6 +265,16 @@ async function run(argv, io = {}) {
     const query = need(rest.join(' '), 'query');
     const searchKind = { screen: 'screens', flow: 'flows', section: 'sections' }[normalized] || normalized;
     result = await client.callTool(tool, searchArgs(query, searchKind, options));
+    if (result?.isError) throw new MobbinError(result.content?.find((item) => item.type === 'text')?.text ?? 'Mobbin search failed');
+    if (options['save-images']) {
+      const { saved, failed } = await saveImages(extractToolPayload(result), { dir: options['save-images'], query, fetchImpl: io.fetchImpl });
+      for (const { app, mobbin_url: url, reason } of failed) (io.stderr ?? process.stderr).write(`Not saved: ${app ?? ''} ${url ?? ''} (${reason})\n`);
+      if (!options.json) {
+        stdout.write(`${saved.map(({ file, app, mobbin_url: url }) => [file, app, url].filter(Boolean).join('  ')).join('\n') || 'No new images.'}\n`);
+        showNotice(result, io);
+        return;
+      }
+    }
   } else if (command === 'collections' || command === 'collection') {
     const action = kind?.toLowerCase();
     if (action === 'list' || action === 'ls') {
@@ -302,10 +320,7 @@ async function run(argv, io = {}) {
     throw new MobbinError(`Unknown command: ${command}. Use --help for usage.`);
   }
   printPayload(options.json ? extractToolPayload(result, { preserveResponse: true }) : extractToolPayload(result), options.json, stdout);
-  const notice = extractToolPayload(result)?.ai_usage_notice?.text;
-  if (notice) (io.stderr ?? process.stderr).write(`
-${notice}
-`);
+  showNotice(result, io);
 }
 
 const launchedDirectly = process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === path.resolve(fileURLToPath(import.meta.url)).toLowerCase();
