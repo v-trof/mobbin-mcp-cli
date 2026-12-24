@@ -40,6 +40,7 @@ mobbin skill > SKILL.md
 mobbin skill install --target claude
 mobbin search screens "mobile banking identity verification" --platform ios --limit 10
 mobbin search screens "dark analytics dashboard" --platform web --mode standard --image-format jpg --json
+mobbin search screens "Datadog trace waterfall" --platform web --limit 20 --save-images ./references/timeline
 mobbin search flows "subscription checkout with trial" --platform ios --page 1
 mobbin search sections "SaaS pricing page with annual toggle" --limit 10 --json
 mobbin search screens "settings page" --platform web --output-destination code --output-tool React
@@ -54,6 +55,10 @@ mobbin call search_screens --args '{"query":"calendar empty state","platform":"i
 ```
 
 Screens and flows require `--platform ios|web`. Put the app name in the natural-language query; `--app` is not a current MCP argument. Screens support `--mode`, repeated `--exclude-screen-id`, and `--limit`; flows and sections support `--page` and `--limit`. All three searches support `--image-format webp|jpg`, `--task-intent`, `--output-destination code|design_tool|doc|reference_library|chat|other`, and `--output-tool <product>`. Keep the task intent, destination, and tool the same across every call for one task. Queries are limited to 500 characters.
+
+`--save-images DIR` downloads the full-size image of every result and appends a line per image to `DIR/index.jsonl` (file, app, query, `mobbin_url`). Repeat it with other queries and the same folder: images that are there already are skipped. The Mobbin token is never sent to the image host.
+
+`--mode deep` is the server's default and uses AI credits (5 per search); `--mode standard` is free. See [AI credits](https://docs.mobbin.com/ai-credits.md) and [rate limits](https://docs.mobbin.com/rate-limits.md).
 
 ## Collections, saving, and comments
 

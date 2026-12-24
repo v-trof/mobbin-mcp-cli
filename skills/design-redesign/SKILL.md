@@ -17,6 +17,6 @@ Two modes share one setup:
 3. **Baseline.** Run the app and screenshot the target at its real size with realistic data: the project's seed or fixture data, or a populated state you create. Also capture the extremes it will meet: the longest real name, empty, many items. The code alone doesn't show what is wrong.
 4. **Incumbent system.** Find what the app already uses: tokens or theme, component library, icon set, typefaces, spacing scale. A redesign of one screen keeps all of it. It may add a missing piece, such as a tooltip primitive, through the same library.
 5. **Diagnosis.** Before editing, write a ranked list of what is wrong with this screen, one line each: hierarchy (what should lead doesn't), density, alignment, missing states, copy, floor violations. This list is the work; don't restyle what isn't on it.
-6. **Evidence.** Run 1–3 Mobbin searches for the same screen or component type on the same platform in well-made products. Look at structure, priorities and states, not style. `mobbin skill mobbin-design` has the query rules.
+6. **Evidence.** Search Mobbin in both ways: the pattern of the screen, and named apps that must have solved the same problem, also far from your category. Open the images yourself. Look at structure, priorities and states, not style. `mobbin skill mobbin-design` has the query rules.
 
 Then load the mode: `mobbin skill design-redesign --ref fix.md` or `mobbin skill design-redesign --ref variants.md`.
